@@ -1,0 +1,10 @@
+# Build artifacts & intermediate files
+bin/
+obj/
+inspect/
+output/
+*.raw
+*.txt
+*.tmp
+.vs/
+.vscode/
