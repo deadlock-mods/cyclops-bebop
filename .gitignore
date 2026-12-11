@@ -6,6 +6,7 @@ output/
 blender_workspace/
 *.raw
 *.txt
+!README.txt
 *.tmp
 .vs/
 .vscode/

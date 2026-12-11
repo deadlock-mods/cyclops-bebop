@@ -177,6 +177,9 @@ if (File.Exists(zipOutPath)) File.Delete(zipOutPath);
 using (var zip = ZipFile.Open(zipOutPath, ZipArchiveMode.Create))
 {
     zip.CreateEntryFromFile(vpkOutPath, "pak99_dir.vpk", CompressionLevel.Optimal);
+    var readmePath = @"d:\Mods\DeadlockMods\CyclopsBebop\README.txt";
+    if (File.Exists(readmePath))
+        zip.CreateEntryFromFile(readmePath, "README.txt", CompressionLevel.Optimal);
 }
 
 // Verify VPK integrity with SteamDatabase.ValvePak (CRC32 check on every entry)
