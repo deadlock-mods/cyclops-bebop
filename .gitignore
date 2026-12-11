@@ -3,6 +3,7 @@ bin/
 obj/
 inspect/
 output/
+blender_workspace/
 *.raw
 *.txt
 *.tmp

@@ -113,9 +113,59 @@ foreach (var kv in package.Entries)
 Console.WriteLine($"  Modified {wpnVpcfModified} Weapon .vpcf_c files ({wpnColorsChanged} color fields tuned to ruby-red).");
 
 // ============================================================================
-// 4. PACKAGE INTO VPK v1 AND ZIP FOR DEADLOCK MOD MANAGER
+// 4. SWAP ULTIMATE HYPER BEAM ANIMATIONS TO RESTING-HAND (OUT-OF-COMBAT) CLIPS
 // ============================================================================
-Console.WriteLine($"\n=== [4/4] Packaging {modFiles.Count} files into VPK & ZIP ===");
+Console.WriteLine("\n=== [4/5] Swapping Ultimate Hyper Beam animations to resting-hand clips ===");
+const string clipBase = "models/heroes_staging/bebop/clips/";
+var animSwaps = new Dictionary<string, string>
+{
+    // Keep Bebop's right hand closed (with fingers, not transforming into a gun barrel) during Ult & primary
+    ["weapon_arm_hyperbeam_open.vnmclip_c"]      = "weapon_arm_close_loop.vnmclip_c",
+    ["weapon_arm_hyperbeam_open_loop.vnmclip_c"] = "weapon_arm_close_loop.vnmclip_c",
+    ["weapon_arm_hyperbeam_fire.vnmclip_c"]      = "weapon_arm_close_loop.vnmclip_c",
+    ["weapon_arm_hyperbeam_close.vnmclip_c"]     = "weapon_arm_close_loop.vnmclip_c",
+    ["weapon_arm_open.vnmclip_c"]                = "weapon_arm_close_loop.vnmclip_c",
+    ["weapon_arm_open_loop.vnmclip_c"]           = "weapon_arm_close_loop.vnmclip_c",
+    ["weapon_arm_shoot_intro.vnmclip_c"]         = "weapon_arm_close_loop.vnmclip_c",
+    ["weapon_arm_shoot_loop.vnmclip_c"]          = "weapon_arm_close_loop.vnmclip_c",
+    ["weapon_arm_shoot_exit.vnmclip_c"]          = "weapon_arm_close_loop.vnmclip_c",
+    ["weapon_arm_zoomed.vnmclip_c"]              = "weapon_arm_close_loop.vnmclip_c",
+};
+
+int animSwapped = 0;
+foreach (var (targetClip, sourceClip) in animSwaps)
+{
+    var srcEntry = package.FindEntry(clipBase + sourceClip)
+        ?? throw new Exception($"Source resting clip not found: {sourceClip}");
+    package.ReadEntry(srcEntry, out var clipBytes);
+    modFiles[clipBase + targetClip] = clipBytes;
+    animSwapped++;
+}
+Console.WriteLine($"  Swapped {animSwapped} animation clips (resting-hand Ult + closed-hand primary).");
+
+// Pack custom Blender/CSDK-compiled .vnmclip_c animations if present
+var customClipsDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "custom_clips"));
+if (!Directory.Exists(customClipsDir))
+    customClipsDir = @"d:\Mods\DeadlockMods\CyclopsBebop\custom_clips";
+if (Directory.Exists(customClipsDir))
+{
+    int customPacked = 0;
+    foreach (var clipFile in Directory.GetFiles(customClipsDir, "*.vnmclip_c"))
+    {
+        var clipName = Path.GetFileName(clipFile);
+        var clipBytes = File.ReadAllBytes(clipFile);
+        VerifyResource(clipBytes, clipBase + clipName);
+        modFiles[clipBase + clipName] = clipBytes;
+        Console.WriteLine($"  Packed custom animation: {clipBase + clipName} ({clipBytes.Length:N0} bytes)");
+        customPacked++;
+    }
+    Console.WriteLine($"  Total custom .vnmclip_c animations packed: {customPacked}.");
+}
+
+// ============================================================================
+// 5. PACKAGE INTO VPK v1 AND ZIP FOR DEADLOCK MOD MANAGER
+// ============================================================================
+Console.WriteLine($"\n=== [5/5] Packaging {modFiles.Count} files into VPK & ZIP ===");
 var vpkOutPath = Path.Combine(outputDir, "pak99_dir.vpk");
 var namedVpkPath = Path.Combine(outputDir, "Cyclops_Bebop_OpticBlast.vpk");
 var zipOutPath = Path.Combine(outputDir, "Cyclops_Bebop_OpticBlast.zip");
@@ -162,6 +212,7 @@ static byte[] PatchBebopModelAttachments(byte[] origBytes)
     res.Read(inMs);
 
     // Target attachments to move from arm weapon to Bebop's eye/visor on head bone
+    // muzzle_flash + muzzle_fx = primary laser & Ult pre-fire glow; muzzle_static_fx = Ultimate Hyper Beam
     var targetAttachments = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "muzzle_flash",
